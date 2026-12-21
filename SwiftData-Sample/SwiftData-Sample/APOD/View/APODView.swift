@@ -22,6 +22,9 @@ struct APODView: View {
                         }
                     }
                 }.navigationTitle("APODS")
+                    .navigationDestination(for: APOD.self) { apod in
+                        APODDetailView(apod: apod)
+                    }
                     .task {
                         await apodViewModel.loadIfNeeded(context: context)
                     }

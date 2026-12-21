@@ -16,6 +16,7 @@
 		18F72A702B4EE70500C63967 /* APODViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F72A6F2B4EE70500C63967 /* APODViewModel.swift */; };
 		18F72A722B4EE84C00C63967 /* BackgroundImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F72A712B4EE84C00C63967 /* BackgroundImporter.swift */; };
 		18F72A762B4F0D3F00C63967 /* APODRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F72A752B4F0D3F00C63967 /* APODRow.swift */; };
+		18F72A782B4F0D3F00C63967 /* APODDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F72A772B4F0D3F00C63967 /* APODDetailView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +30,7 @@
 		18F72A6F2B4EE70500C63967 /* APODViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APODViewModel.swift; sourceTree = "<group>"; };
 		18F72A712B4EE84C00C63967 /* BackgroundImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundImporter.swift; sourceTree = "<group>"; };
 		18F72A752B4F0D3F00C63967 /* APODRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APODRow.swift; sourceTree = "<group>"; };
+		18F72A772B4F0D3F00C63967 /* APODDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APODDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +59,7 @@
 			children = (
 				18F72A5E2B4DAF6300C63967 /* APODView.swift */,
 				18F72A752B4F0D3F00C63967 /* APODRow.swift */,
+				18F72A772B4F0D3F00C63967 /* APODDetailView.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -205,6 +208,7 @@
 				18F72A6E2B4DBEEC00C63967 /* APOD.swift in Sources */,
 				18F72A722B4EE84C00C63967 /* BackgroundImporter.swift in Sources */,
 				18F72A762B4F0D3F00C63967 /* APODRow.swift in Sources */,
+				18F72A782B4F0D3F00C63967 /* APODDetailView.swift in Sources */,
 				18F72A5F2B4DAF6300C63967 /* APODView.swift in Sources */,
 				18F72A5D2B4DAF6300C63967 /* SwiftData_SampleApp.swift in Sources */,
 			);
