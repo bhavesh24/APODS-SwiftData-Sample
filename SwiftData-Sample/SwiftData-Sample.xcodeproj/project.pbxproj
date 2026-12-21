@@ -28,7 +28,6 @@
 		18F72A6D2B4DBEEC00C63967 /* APOD.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APOD.swift; sourceTree = "<group>"; };
 		18F72A6F2B4EE70500C63967 /* APODViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APODViewModel.swift; sourceTree = "<group>"; };
 		18F72A712B4EE84C00C63967 /* BackgroundImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundImporter.swift; sourceTree = "<group>"; };
-		18F72A732B4EF64A00C63967 /* Image+Data.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Image+Data.swift"; sourceTree = "<group>"; };
 		18F72A752B4F0D3F00C63967 /* APODRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APODRow.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -79,14 +78,6 @@
 			path = ViewModel;
 			sourceTree = "<group>";
 		};
-		187D3B992B6E749B0036DDE8 /* Utilities */ = {
-			isa = PBXGroup;
-			children = (
-				18F72A732B4EF64A00C63967 /* Image+Data.swift */,
-			);
-			path = Utilities;
-			sourceTree = "<group>";
-		};
 		187D3B9A2B6E74B30036DDE8 /* Data Importers */ = {
 			isa = PBXGroup;
 			children = (
@@ -114,7 +105,6 @@
 		18F72A5B2B4DAF6300C63967 /* SwiftData-Sample */ = {
 			isa = PBXGroup;
 			children = (
-				187D3B992B6E749B0036DDE8 /* Utilities */,
 				187D3B952B6E73F20036DDE8 /* APOD */,
 				18F72A6C2B4DBEBD00C63967 /* Network */,
 				18F72A5C2B4DAF6300C63967 /* SwiftData_SampleApp.swift */,
@@ -168,7 +158,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					18F72A582B4DAF6300C63967 = {
 						CreatedOnToolsVersion = 15.0;
@@ -281,8 +271,10 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -337,7 +329,9 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
