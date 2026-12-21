@@ -27,8 +27,21 @@ struct APODView: View {
                             await apodViewModel.getAPODS(context: context)
                         }
                     }
-                if apodViewModel.isLoading && apods.count == 0 {
-                    ProgressView()
+                if apods.isEmpty {
+                    if apodViewModel.isLoading {
+                        ProgressView()
+                    } else if let error = apodViewModel.error {
+                        ContentUnavailableView {
+                            Label("Couldn't load APODs", systemImage: "exclamationmark.triangle")
+                        } description: {
+                            Text(error)
+                        } actions: {
+                            Button("Retry") {
+                                Task { await apodViewModel.getAPODS(context: context) }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
                 }
             }
         }
