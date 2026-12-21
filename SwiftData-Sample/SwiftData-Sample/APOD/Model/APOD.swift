@@ -18,6 +18,9 @@ import Foundation
     public var thumbnail: String?
     public var title: String?
     public var url: String?
+    /// Plain-text credit line, e.g. "Credit: Jane Doe", built from the feed's
+    /// HTML `copyright` (or `credit`) field. Nil if the feed gives none.
+    public var credit: String?
     
     enum CodingKeys: String, CodingKey {
         case date
@@ -27,6 +30,8 @@ import Foundation
         case thumbnail = "thumbnail_url"
         case title
         case url
+        case credit
+        case copyright
     }
     
     required init(from decoder: Decoder) throws {
@@ -38,6 +43,9 @@ import Foundation
         title = try? container.decode(String?.self, forKey: .title)
         url = try? container.decode(String?.self, forKey: .url)
         date = try? container.decode(String?.self, forKey: .date)
+        let copyrightHTML = try? container.decode(String?.self, forKey: .copyright)
+        let creditHTML = try? container.decode(String?.self, forKey: .credit)
+        credit = APOD.creditLine(fromHTML: copyrightHTML ?? creditHTML)
         isFavorite = false
     }
 }
@@ -70,4 +78,36 @@ extension APOD {
           return nil
       }
    }
+}
+
+extension APOD {
+    /// Turns the feed's HTML credit (e.g. `<a href="…">Jane Doe</a>` or
+    /// `<b> Image Credit &amp; Copyright: </b> …`) into one plain-text line.
+    /// Adds "Credit: " unless the text already starts with its own label.
+    static func creditLine(fromHTML html: String?) -> String? {
+        guard let html else { return nil }
+        var text = html.replacing(/<[^>]*>/, with: " ")
+        text = decodeHTMLEntities(text)
+        text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        text = text.replacing(/\ ([,.;:)])/) { String($0.output.1) }
+        text = text.replacing(/\(\s+/, with: "(")
+        guard !text.isEmpty else { return nil }
+        let hasLabel = text.prefix(60).contains(/(?i)(credit|copyright)[^:]*:/)
+        return hasLabel ? text : "Credit: " + text
+    }
+
+    private static func decodeHTMLEntities(_ text: String) -> String {
+        let named = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&apos;": "'", "&nbsp;": " "]
+        var result = text.replacing(/&#(x?)([0-9a-fA-F]+);/) { match in
+            let radix = match.output.1.isEmpty ? 10 : 16
+            guard let code = UInt32(match.output.2, radix: radix), let scalar = Unicode.Scalar(code) else {
+                return String(match.output.0)
+            }
+            return String(Character(scalar))
+        }
+        for (entity, character) in named {
+            result = result.replacing(entity, with: character)
+        }
+        return result
+    }
 }
