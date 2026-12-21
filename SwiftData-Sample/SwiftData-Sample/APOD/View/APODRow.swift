@@ -34,7 +34,15 @@ struct APODRow: View {
                 }
             }
         }
-        Text(item.title ?? "")
+        VStack(alignment: .leading, spacing: 2) {
+            Text(item.title ?? "")
+            if let credit = item.credit {
+                Text(credit)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
     }
 }
 

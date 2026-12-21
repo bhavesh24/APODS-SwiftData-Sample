@@ -5,7 +5,7 @@ A SwiftUI sample app that fetches NASA's latest 100 APODs (Astronomy Picture of 
 The first launch downloads the list; later launches read it from the local store, so the titles still show when you're offline. Thumbnails are loaded from the network and cached only in memory.
 
 ## Features
-- Latest 100 APODs, newest first, with a thumbnail and title for each
+- Latest 100 APODs, newest first, with a thumbnail, title and image credit for each
 - Saved locally with SwiftData; writes happen off the main thread through a background `actor`
 - An error message with a **Retry** button if loading fails
 - Swift 6 language mode (strict concurrency checking)
@@ -56,4 +56,4 @@ NASA replaced the old `api.nasa.gov/planetary/apod` API with this feed in late 2
 
 On first launch after updating, entries saved from the old API are replaced with a fresh set, because their image links no longer load.
 
-Many APOD images belong to their photographers rather than NASA. See each entry's credit on [science.nasa.gov/apod](https://science.nasa.gov/apod/) before reusing an image.
+Many APOD images belong to their photographers rather than NASA, so the app shows each image's credit under its title. Check the credit on [science.nasa.gov/apod](https://science.nasa.gov/apod/) before reusing an image.
