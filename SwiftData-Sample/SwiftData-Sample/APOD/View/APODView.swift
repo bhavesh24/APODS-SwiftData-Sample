@@ -9,9 +9,15 @@ import SwiftUI
 import SwiftData
 
 struct APODView: View {
-    @StateObject var apodViewModel = APODViewModel()
+    @StateObject var apodViewModel: APODViewModel
     @Environment(\.modelContext) private var context: ModelContext
     @Query(sort: \APOD.date, order: .reverse) var apods: [APOD]
+
+    /// `apodViewModel` is injectable for tests.
+    init(apodViewModel: @autoclosure @escaping () -> APODViewModel = APODViewModel()) {
+        _apodViewModel = StateObject(wrappedValue: apodViewModel())
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {

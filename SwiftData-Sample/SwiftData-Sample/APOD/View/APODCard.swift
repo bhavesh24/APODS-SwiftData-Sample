@@ -31,6 +31,7 @@ struct APODCard: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("apod-card-\(item.date ?? "")")
     }
 
     private var thumbnail: some View {
@@ -38,7 +39,8 @@ struct APODCard: View {
         Color(.secondarySystemBackground)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                APODThumbnail(urlString: item.imageURL, cache: apodViewModel.cache)
+                APODThumbnail(urlString: item.imageURL, cache: apodViewModel.cache,
+                              networkManager: apodViewModel.networkManager)
             }
             .overlay(alignment: .bottomTrailing) {
                 if item.APODMediaTypeEnum == .video {
@@ -61,6 +63,7 @@ struct APODCard: View {
 private struct APODThumbnail: View {
     let urlString: String?
     let cache: NSCache<NSURL, UIImage>
+    let networkManager: NetworkManager
     @State private var image: UIImage?
     @State private var failed = false
 
@@ -92,7 +95,7 @@ private struct APODThumbnail: View {
             return
         }
         let data = await withCheckedContinuation { continuation in
-            NetworkManager.shared().loadImageData(url: url) { data, _ in
+            networkManager.loadImageData(url: url) { data, _ in
                 continuation.resume(returning: data)
             }
         }
