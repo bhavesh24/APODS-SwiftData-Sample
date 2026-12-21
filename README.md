@@ -1,5 +1,7 @@
 # APODS-SwiftData-Sample
 
+[![CI](https://github.com/bhavesh24/APODS-SwiftData-Sample/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/bhavesh24/APODS-SwiftData-Sample/actions/workflows/ci.yml?query=branch%3Adevelop)
+
 A SwiftUI sample app that fetches NASA's latest 100 APODs (Astronomy Picture of the Day) and stores them on the device with **SwiftData**.
 
 The first launch downloads the list; later launches read it from the local store, so the titles still show when you're offline. Thumbnails are loaded from the network and cached only in memory.
