@@ -19,13 +19,67 @@ import SwiftUI
         return cache
     }()
     
+    /// The feed returns at most 25 entries per page, newest first; 4 pages = the latest 100.
+    private static let pageSize = 25
+    private static let pageCount = 4
+    /// Entries saved before the move to the apod-basic feed have links outside this host.
+    private static let currentHost = "science.nasa.gov"
+
+    /// Clears out entries from the old API, then fetches if the store is empty.
+    func loadIfNeeded(context: ModelContext) async {
+        do {
+            try removeLegacyEntries(context: context)
+            if try context.fetchCount(FetchDescriptor<APOD>()) == 0 {
+                await getAPODS(context: context)
+            } else {
+                isLoading = false
+            }
+        } catch {
+            self.error = error.localizedDescription
+            isLoading = false
+        }
+    }
+
+    /// If any saved APOD came from the old api.nasa.gov feed (its image links no longer
+    /// load), deletes all saved APODs so the store refills with a clean "latest 100".
+    func removeLegacyEntries(context: ModelContext) throws {
+        let saved = try context.fetch(FetchDescriptor<APOD>())
+        let hasLegacy = saved.contains { apod in
+            URL(string: apod.url ?? Constants.noSpace)?.host() != Self.currentHost
+        }
+        guard hasLegacy else { return }
+        try context.delete(model: APOD.self)
+        try context.save()
+    }
+
     func getAPODS(context: ModelContext) async {
         error = nil
         isLoading = true
         defer { isLoading = false }
         do {
-            let data = try await NetworkManager.shared().getData(queryParams: [QueryParams.count: "100"])
-            let apodsDecoded = try JSONDecoder().decode([APOD].self, from: data)
+            let pages = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
+                for page in 1...Self.pageCount {
+                    group.addTask {
+                        let data = try await NetworkManager.shared().getData(queryParams: [
+                            QueryParams.perPage: String(Self.pageSize),
+                            QueryParams.page: String(page),
+                        ])
+                        return (page, data)
+                    }
+                }
+                var results: [(Int, Data)] = []
+                for try await result in group { results.append(result) }
+                return results.sorted { $0.0 < $1.0 }.map(\.1)
+            }
+            // A new APOD published between requests shifts the pages, so drop repeated dates.
+            var seenDates = Set<String>()
+            var apodsDecoded: [APOD] = []
+            for data in pages {
+                for apod in try JSONDecoder().decode([APOD].self, from: data)
+                where seenDates.insert(apod.date ?? Constants.noSpace).inserted {
+                    apodsDecoded.append(apod)
+                }
+            }
             print(context.container.configurations.first?.url.path(percentEncoded: false) as Any)
             let bgImporter = BackgroundImporter(modelContainer: context.container, apods: apodsDecoded)
             try await bgImporter.backgroundInsert()
