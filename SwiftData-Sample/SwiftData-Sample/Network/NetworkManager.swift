@@ -26,6 +26,10 @@ enum NetworkError: Error {
     }
 }
 
+extension NetworkError: LocalizedError {
+    var errorDescription: String? { description }
+}
+
 enum QueryParams {
     static let count = "count"
     static let apiKey = "api_key"
