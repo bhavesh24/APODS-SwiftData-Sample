@@ -24,6 +24,10 @@ import SwiftUI
     private static let pageCount = 4
     /// Entries saved before the move to the apod-basic feed have links outside this host.
     private static let currentHost = "science.nasa.gov"
+    /// Bump when saved APODs need fields they weren't saved with; older stores are
+    /// replaced once. 2 = `videoURL` added.
+    static let currentDataVersion = 2
+    private static let dataVersionKey = "apodDataVersion"
 
     /// Clears out entries from the old API, then fetches if the store is empty.
     func loadIfNeeded(context: ModelContext) async {
@@ -40,16 +44,21 @@ import SwiftUI
         }
     }
 
-    /// If any saved APOD came from the old api.nasa.gov feed (its image links no longer
-    /// load), deletes all saved APODs so the store refills with a clean "latest 100".
+    /// Deletes all saved APODs, so the store refills with a clean "latest 100", if any
+    /// came from the old api.nasa.gov feed (their image links no longer load) or the
+    /// store was saved by an older data version (missing fields such as `videoURL`).
     func removeLegacyEntries(context: ModelContext) throws {
+        let defaults = UserDefaults.standard
+        let isOutdated = defaults.integer(forKey: Self.dataVersionKey) < Self.currentDataVersion
         let saved = try context.fetch(FetchDescriptor<APOD>())
         let hasLegacy = saved.contains { apod in
             URL(string: apod.url ?? Constants.noSpace)?.host() != Self.currentHost
         }
-        guard hasLegacy else { return }
-        try context.delete(model: APOD.self)
-        try context.save()
+        if (isOutdated && !saved.isEmpty) || hasLegacy {
+            try context.delete(model: APOD.self)
+            try context.save()
+        }
+        defaults.set(Self.currentDataVersion, forKey: Self.dataVersionKey)
     }
 
     func getAPODS(context: ModelContext) async {
