@@ -24,7 +24,7 @@ All paths are under `SwiftData-Sample/SwiftData-Sample/`.
 
 ## Gotchas
 - **Files must be registered in `project.pbxproj`.** The project uses classic group references (objectVersion 56), not synchronized folders. Adding, moving or deleting a Swift file on disk alone breaks the build or leaves a dangling reference; that is how a reference to the deleted `Image+Data.swift` was left behind.
-- **The effective Swift version is 5.0.** The project-level `SWIFT_VERSION` is 6.0, but the target sets 5.0, which overrides it. Change the target setting to move to Swift 6.
+- **Swift 6 language mode** (complete strict concurrency) is on at both the project and target level. `SWIFT_VERSION` is set in both places, and the target's value wins, so keep the two in step. Treat new concurrency warnings as bugs: closures that cross threads, such as `URLSession` completion handlers, must be `@Sendable`.
 - **The NASA API key is hard-coded** in `NetworkConstants`. Don't copy it into other files, logs or docs.
 - `xcuserdata/` is in `.gitignore`; never commit per-user Xcode state.
 

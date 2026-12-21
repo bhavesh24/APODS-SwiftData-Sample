@@ -71,7 +71,7 @@ class NetworkManager {
         }
     }
     
-    func loadImageData(url: URL, completion: @escaping (Data?, Error?) -> Void) {
+    func loadImageData(url: URL, completion: @escaping @Sendable (Data?, Error?) -> Void) {
         // Compute a path to the URL in the cache
         let fileCachePath = FileManager.default.temporaryDirectory
             .appendingPathComponent(
@@ -96,7 +96,7 @@ class NetworkManager {
         }
     }
     
-    func download(url: URL, toFile file: URL, completion: @escaping (Error?) -> Void) {
+    func download(url: URL, toFile file: URL, completion: @escaping @Sendable (Error?) -> Void) {
         // Download the remote URL to a file
         let task = session?.downloadTask(with: url) {
             (tempURL, response, error) in
