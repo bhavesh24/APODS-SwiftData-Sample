@@ -12,12 +12,20 @@ import SwiftUI
 @MainActor class APODViewModel: ObservableObject {
     @Published var error: String?
     @Published var isLoading: Bool = true
+    let networkManager: NetworkManager
+    private let defaults: UserDefaults
     let cache: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
         cache.countLimit = 100 // 100 items
         cache.totalCostLimit = 1024 * 1024 * 100
         return cache
     }()
+
+    /// `networkManager` and `defaults` are injectable for tests.
+    init(networkManager: NetworkManager = .shared(), defaults: UserDefaults = .standard) {
+        self.networkManager = networkManager
+        self.defaults = defaults
+    }
     
     /// The feed returns at most 25 entries per page, newest first; 4 pages = the latest 100.
     private static let pageSize = 25
@@ -48,7 +56,6 @@ import SwiftUI
     /// came from the old api.nasa.gov feed (their image links no longer load) or the
     /// store was saved by an older data version (missing fields such as `videoURL`).
     func removeLegacyEntries(context: ModelContext) throws {
-        let defaults = UserDefaults.standard
         let isOutdated = defaults.integer(forKey: Self.dataVersionKey) < Self.currentDataVersion
         let saved = try context.fetch(FetchDescriptor<APOD>())
         let hasLegacy = saved.contains { apod in
@@ -66,10 +73,11 @@ import SwiftUI
         isLoading = true
         defer { isLoading = false }
         do {
+            let networkManager = self.networkManager
             let pages = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
                 for page in 1...Self.pageCount {
                     group.addTask {
-                        let data = try await NetworkManager.shared().getData(queryParams: [
+                        let data = try await networkManager.getData(queryParams: [
                             QueryParams.perPage: String(Self.pageSize),
                             QueryParams.page: String(page),
                         ])

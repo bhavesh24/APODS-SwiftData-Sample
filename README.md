@@ -29,6 +29,18 @@ xcodebuild -project SwiftData-Sample/SwiftData-Sample.xcodeproj \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
+## Tests
+- **Unit tests** (Swift Testing): the model and its HTML parsing, networking, the view model, and every screen state.
+- **UI tests** (XCTest): the grid, the detail screen, video playback, YouTube links, and the error screen with Retry.
+
+Both run on a canned feed, so they need no network, and each must cover at least 80% of the app's code. Run them in Xcode with ⌘U, or:
+```sh
+xcodebuild test -project SwiftData-Sample/SwiftData-Sample.xcodeproj -scheme SwiftData-Sample \
+  -destination "id=$(scripts/pick-simulator.sh)" -resultBundlePath build/Tests.xcresult
+scripts/check-coverage.sh build/Tests.xcresult
+```
+CI runs the two suites as separate checks on every pull request.
+
 ## How it works
 ```
 APODView ──.task──▶ APODViewModel.loadIfNeeded
@@ -49,7 +61,7 @@ APODView ◀──────────── @Query (newest first) ───
 | Background import | `APOD/Model/Data Importers/BackgroundImporter.swift` |
 | View model | `APOD/ViewModel/APODViewModel.swift` |
 | Views | `APOD/View/APODView.swift`, `APOD/View/APODCard.swift`, `APOD/View/APODDetailView.swift` |
-| Networking | `Network/NetworkManager.swift` |
+| Networking | `Network/NetworkManager.swift`, `Network/UITestStubURLProtocol.swift` (canned feed for tests) |
 
 ## Data source
 The app uses NASA's APOD feed at `https://science.nasa.gov/wp-json/wp/v2/apod-basic`.
