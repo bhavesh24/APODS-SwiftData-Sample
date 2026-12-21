@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Overview
-iOS 17+ SwiftUI sample app. It fetches 100 random NASA APODs (Astronomy Picture of the Day) from `https://api.nasa.gov/planetary/apod` and stores them with SwiftData. On launch it fetches only if the store is empty; after that the list comes from the local store.
+iOS 17+ SwiftUI sample app. It fetches the latest 100 NASA APODs (Astronomy Picture of the Day) from NASA's feed at `https://science.nasa.gov/wp-json/wp/v2/apod-basic` and stores them with SwiftData. On launch it fetches only if the store is empty; after that the list comes from the local store.
 
 ## Build
 ```sh
@@ -15,17 +15,18 @@ There is no test target, so the build is the only automated check.
 All paths are under `SwiftData-Sample/SwiftData-Sample/`.
 
 - `SwiftData_SampleApp.swift`: app entry point; sets up `.modelContainer(for: APOD.self)`.
-- `APOD/View/APODView.swift`: `@Query` list of APODs. It calls `APODViewModel.getAPODS(context:)` when the store is empty.
-- `APOD/ViewModel/APODViewModel.swift`: `@MainActor` `ObservableObject`. It fetches through `NetworkManager`, decodes `[APOD]` and hands the result to `BackgroundImporter`. It also owns the thumbnail `NSCache`.
+- `APOD/View/APODView.swift`: `@Query` list of APODs, newest first. Its `.task` calls `APODViewModel.loadIfNeeded(context:)`.
+- `APOD/ViewModel/APODViewModel.swift`: `@MainActor` `ObservableObject`. `loadIfNeeded` deletes entries saved from the old API (any `url` not on `science.nasa.gov`), then calls `getAPODS` if the store is empty. `getAPODS` fetches pages 1–4 (`per_page=25`) in parallel through `NetworkManager`, removes duplicate dates and hands the result to `BackgroundImporter`. The view model also owns the thumbnail `NSCache`.
 - `APOD/Model/Data Importers/BackgroundImporter.swift`: an `actor` that inserts the decoded models into its own `ModelContext` and saves.
-- `APOD/Model/APOD.swift`: the `@Model` class, which is also `Decodable` (`CodingKeys` map the API's snake_case fields). `imageURL` returns `url` for images and `thumbnail` for videos.
+- `APOD/Model/APOD.swift`: the `@Model` class, which is also `Decodable` (`CodingKeys` map the API's snake_case fields). `imageURL` returns `hdUrl` for images and videos. `thumbnail` is left over from the old API and is always `nil` now.
 - `Network/NetworkManager.swift`: builds URLs (`NetworkConstants`, `QueryParams`), runs async `getData`, and has a file cache for images in the temp directory.
 - `APOD/View/APODRow.swift`: row with an `AsyncImage` thumbnail, cached in the view model's `NSCache` through `View.snapshot()`.
 
 ## Gotchas
 - **Files must be registered in `project.pbxproj`.** The project uses classic group references (objectVersion 56), not synchronized folders. Adding, moving or deleting a Swift file on disk alone breaks the build or leaves a dangling reference; that is how a reference to the deleted `Image+Data.swift` was left behind.
 - **Swift 6 language mode** (complete strict concurrency) is on at both the project and target level. `SWIFT_VERSION` is set in both places, and the target's value wins, so keep the two in step. Treat new concurrency warnings as bugs: closures that cross threads, such as `URLSession` completion handlers, must be `@Sendable`.
-- **The NASA API key is hard-coded** in `NetworkConstants`. Don't copy it into other files, logs or docs.
+- **The APOD feed (`apod-basic`) is not the old API.** It needs no key and returns at most 25 entries per page, newest first; `count`, random ordering and `?date=` are silently ignored (use `/YYMMDD` for one date). `url` is the APOD **web page**; `hdurl` is the **image** (a still frame for videos) and is full size, a few MB. `explanation`, `credit` and `copyright` contain HTML. The old `api.nasa.gov/planetary/apod` returns 503.
+- **Values sent to `BackgroundImporter` must stay in a disconnected region.** Building the `[APOD]` array through a closure that captures local state (e.g. `filter` with a captured `Set`) fails the Swift 6 `sending` check; use a plain loop.
 - `xcuserdata/` is in `.gitignore`; never commit per-user Xcode state.
 
 ## Conventions

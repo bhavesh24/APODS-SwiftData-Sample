@@ -1,2 +1,59 @@
 # APODS-SwiftData-Sample
-An app to fetch &amp; store NASA's 100 random APODs(Astronomy Picture Of the Day) using SwiftData
+
+A SwiftUI sample app that fetches NASA's latest 100 APODs (Astronomy Picture of the Day) and stores them on the device with **SwiftData**.
+
+The first launch downloads the list; later launches read it from the local store, so the titles still show when you're offline. Thumbnails are loaded from the network and cached only in memory.
+
+## Features
+- Latest 100 APODs, newest first, with a thumbnail and title for each
+- Saved locally with SwiftData; writes happen off the main thread through a background `actor`
+- An error message with a **Retry** button if loading fails
+- Swift 6 language mode (strict concurrency checking)
+
+## Requirements
+- iOS 17 or later
+- Xcode 16 or later (Swift 6); built and tested with Xcode 27.3
+- No API key needed
+
+## Getting started
+1. Clone the repo and open `SwiftData-Sample/SwiftData-Sample.xcodeproj`.
+2. Choose the **SwiftData-Sample** scheme and an iPhone simulator.
+3. Run (⌘R).
+
+Or build from the command line:
+```sh
+xcodebuild -project SwiftData-Sample/SwiftData-Sample.xcodeproj \
+  -scheme SwiftData-Sample \
+  -destination 'generic/platform=iOS Simulator' build
+```
+
+## How it works
+```
+APODView ──.task──▶ APODViewModel.loadIfNeeded
+                       │  store empty?
+                       ▼
+                    NetworkManager ──▶ apod-basic feed (4 pages × 25, in parallel)
+                       │  decode [APOD], drop duplicate dates
+                       ▼
+                    BackgroundImporter (actor) ──▶ SwiftData store
+                                                       │
+APODView ◀──────────── @Query (newest first) ──────────┘
+```
+
+| Layer | File |
+|---|---|
+| App entry, model container | `SwiftData_SampleApp.swift` |
+| Model (`@Model`, `Decodable`) | `APOD/Model/APOD.swift` |
+| Background import | `APOD/Model/Data Importers/BackgroundImporter.swift` |
+| View model | `APOD/ViewModel/APODViewModel.swift` |
+| Views | `APOD/View/APODView.swift`, `APOD/View/APODRow.swift` |
+| Networking | `Network/NetworkManager.swift` |
+
+## Data source
+The app uses NASA's APOD feed at `https://science.nasa.gov/wp-json/wp/v2/apod-basic`.
+
+NASA replaced the old `api.nasa.gov/planetary/apod` API with this feed in late 2026 (see the [nasa/apod-api README](https://github.com/nasa/apod-api)). The old API no longer responds, so the app moved over. The new feed has no "random" option, so the app now shows the **latest** 100 instead of 100 random ones.
+
+On first launch after updating, entries saved from the old API are replaced with a fresh set, because their image links no longer load.
+
+Many APOD images belong to their photographers rather than NASA. See each entry's credit on [science.nasa.gov/apod](https://science.nasa.gov/apod/) before reusing an image.

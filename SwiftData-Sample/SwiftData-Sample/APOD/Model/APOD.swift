@@ -60,12 +60,12 @@ extension APOD {
           return APODMediaType.unknown
     }
    
+    /// The apod-basic feed puts the image in `hdurl` for both images and videos
+    /// (a still frame for videos); `url` is the APOD web page.
     var imageURL: String? {
       switch APODMediaTypeEnum {
-      case .image:
-          return url
-      case .video:
-          return thumbnail
+      case .image, .video:
+          return hdUrl
       default:
           return nil
       }

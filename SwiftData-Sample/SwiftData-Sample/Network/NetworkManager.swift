@@ -8,8 +8,8 @@
 import Foundation
 
 enum NetworkConstants {
-    static let baseUrl = "https://api.nasa.gov/planetary/apod"
-    static let apiKey = "DUlWZSiH9duTHak3AVHOAwB6lvnp0tjtDJaP6HpU"
+    /// NASA's APOD feed (replaced api.nasa.gov/planetary/apod in Dec 2026). No API key needed.
+    static let baseUrl = "https://science.nasa.gov/wp-json/wp/v2/apod-basic"
 }
 
 enum NetworkError: Error {
@@ -31,8 +31,8 @@ extension NetworkError: LocalizedError {
 }
 
 enum QueryParams {
-    static let count = "count"
-    static let apiKey = "api_key"
+    static let perPage = "per_page"
+    static let page = "page"
 }
 
 class NetworkManager {
@@ -49,10 +49,9 @@ class NetworkManager {
     }
     
     public func getData(queryParams: [String: String]) async throws -> Data {
-        var queryItems = [URLQueryItem(name: QueryParams.apiKey, value: NetworkConstants.apiKey)]
-        queryItems = queryItems + queryParams.compactMap({ key, value in
+        let queryItems = queryParams.map { key, value in
             URLQueryItem(name: key, value: value)
-        })
+        }
         var urlComps = URLComponents(string: NetworkConstants.baseUrl)
         urlComps?.queryItems = queryItems
         let url = urlComps?.url

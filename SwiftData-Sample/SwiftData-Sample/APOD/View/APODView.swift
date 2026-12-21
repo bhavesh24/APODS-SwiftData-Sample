@@ -11,7 +11,7 @@ import SwiftData
 struct APODView: View {
     @StateObject var apodViewModel = APODViewModel()
     @Environment(\.modelContext) private var context: ModelContext
-    @Query var apods: [APOD] = []
+    @Query(sort: \APOD.date, order: .reverse) var apods: [APOD]
     var body: some View {
         NavigationStack {
             ZStack {
@@ -23,9 +23,7 @@ struct APODView: View {
                     }
                 }.navigationTitle("APODS")
                     .task {
-                        if apods.count == 0 {
-                            await apodViewModel.getAPODS(context: context)
-                        }
+                        await apodViewModel.loadIfNeeded(context: context)
                     }
                 if apods.isEmpty {
                     if apodViewModel.isLoading {
