@@ -141,10 +141,14 @@ func render(_ view: some View, size: CGSize = CGSize(width: 390, height: 844), w
 }
 
 /// Hosts `view` in an on-screen window and leaves it showing; hide it when done.
+/// The window joins the host app's scene: iOS doesn't promise to show a window without a
+/// scene, and a view that never appears never starts its `.task`.
 @MainActor
 func show(_ view: some View, size: CGSize = CGSize(width: 390, height: 844)) -> UIWindow {
     let hosting = UIHostingController(rootView: view)
-    let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    let window = scene.map(UIWindow.init(windowScene:)) ?? UIWindow()
+    window.frame = CGRect(origin: .zero, size: size)
     window.rootViewController = hosting
     window.makeKeyAndVisible()
     hosting.view.setNeedsLayout()
@@ -154,8 +158,9 @@ func show(_ view: some View, size: CGSize = CGSize(width: 390, height: 844)) -> 
 
 /// Waits until `condition` is true or `timeout` passes. It suspends between checks (rather
 /// than spinning the run loop), so main-actor work such as a view's `.task` can run.
+/// The timeout is generous because CI simulators can be much slower than a local one.
 @MainActor
-func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) async -> Bool {
+func waitUntil(timeout: TimeInterval = 15, _ condition: () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
     while !condition() && Date() < deadline {
         try? await Task.sleep(for: .milliseconds(20))
