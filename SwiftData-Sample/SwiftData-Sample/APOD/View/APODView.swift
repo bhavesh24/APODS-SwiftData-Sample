@@ -15,12 +15,17 @@ struct APODView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                List {
-                    ForEach(apods) { item in
-                        NavigationLink(value: item) {
-                            APODRow(item: item, apodViewModel: apodViewModel)
+                ScrollView {
+                    // Adaptive columns: 2 on iPhone portrait, more on wider screens.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12, alignment: .top)], spacing: 20) {
+                        ForEach(apods) { item in
+                            NavigationLink(value: item) {
+                                APODCard(item: item, apodViewModel: apodViewModel)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding()
                 }.navigationTitle("APODS")
                     .navigationDestination(for: APOD.self) { apod in
                         APODDetailView(apod: apod)
