@@ -35,24 +35,46 @@ enum QueryParams {
     static let page = "page"
 }
 
-class NetworkManager {
-    
+final class NetworkManager: Sendable {
+
     let session: URLSession?
-    
-    private init(session: URLSession) {
+    /// The feed's URL. Injectable so each test can use its own host.
+    let baseURL: String
+    /// Where downloaded images are cached. Injectable so tests can use their own folder.
+    let imageCacheDirectory: URL
+
+    static let defaultImageCacheDirectory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("ImageCache", isDirectory: true)
+
+    init(session: URLSession, baseURL: String = NetworkConstants.baseUrl,
+         imageCacheDirectory: URL = NetworkManager.defaultImageCacheDirectory) {
         self.session = session
+        self.baseURL = baseURL
+        self.imageCacheDirectory = imageCacheDirectory
     }
-    
-    static func shared() -> NetworkManager {
-        let session = URLSession(configuration: .default)
-        return NetworkManager(session: session)
+
+    /// The app's network manager. In Debug builds run by tests (see
+    /// `UITestStubURLProtocol.isActive`), every request is answered by the stub and
+    /// images are cached in a separate folder, which the app empties at launch.
+    static func shared(arguments: [String] = ProcessInfo.processInfo.arguments,
+                       environment: [String: String] = ProcessInfo.processInfo.environment) -> NetworkManager {
+        #if DEBUG
+        if UITestStubURLProtocol.isActive(arguments: arguments, environment: environment) {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [UITestStubURLProtocol.self]
+            return NetworkManager(session: URLSession(configuration: configuration),
+                                  imageCacheDirectory: UITestStubURLProtocol.imageCacheDirectory)
+        }
+        #endif
+        return NetworkManager(session: URLSession(configuration: .default))
     }
     
     public func getData(queryParams: [String: String]) async throws -> Data {
-        let queryItems = queryParams.map { key, value in
+        // Sorted, so the same parameters always give the same URL.
+        let queryItems = queryParams.sorted { $0.key < $1.key }.map { key, value in
             URLQueryItem(name: key, value: value)
         }
-        var urlComps = URLComponents(string: NetworkConstants.baseUrl)
+        var urlComps = URLComponents(string: baseURL)
         urlComps?.queryItems = queryItems
         let url = urlComps?.url
         guard let url = url else {
@@ -76,12 +98,8 @@ class NetworkManager {
     
     func loadImageData(url: URL, completion: @escaping @Sendable (Data?, Error?) -> Void) {
         // Compute a path to the URL in the cache
-        let fileCachePath = FileManager.default.temporaryDirectory
-            .appendingPathComponent(
-                url.lastPathComponent,
-                isDirectory: false
-            )
-        let cacheUrl = URL(fileURLWithPath: fileCachePath.path)
+        try? FileManager.default.createDirectory(at: imageCacheDirectory, withIntermediateDirectories: true)
+        let cacheUrl = imageCacheDirectory.appendingPathComponent(url.lastPathComponent, isDirectory: false)
         // If the image exists in the cache,
         // load the image from the cache and exit
         if let data = try?Data(contentsOf: cacheUrl) {
@@ -106,6 +124,11 @@ class NetworkManager {
             
             guard let tempURL = tempURL else {
                 completion(error)
+                return
+            }
+            // Don't cache an error page (e.g. a 404) as if it were the image.
+            if let httpResponse = response as? HTTPURLResponse, !(200..<300).contains(httpResponse.statusCode) {
+                completion(NetworkError.invalidResponse(nil, response))
                 return
             }
             do {

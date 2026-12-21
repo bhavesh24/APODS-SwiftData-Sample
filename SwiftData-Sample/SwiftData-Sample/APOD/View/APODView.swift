@@ -9,18 +9,29 @@ import SwiftUI
 import SwiftData
 
 struct APODView: View {
-    @StateObject var apodViewModel = APODViewModel()
+    @StateObject var apodViewModel: APODViewModel
     @Environment(\.modelContext) private var context: ModelContext
     @Query(sort: \APOD.date, order: .reverse) var apods: [APOD]
+
+    /// `apodViewModel` is injectable for tests.
+    init(apodViewModel: @autoclosure @escaping () -> APODViewModel = APODViewModel()) {
+        _apodViewModel = StateObject(wrappedValue: apodViewModel())
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
-                List {
-                    ForEach(apods) { item in
-                        NavigationLink(value: item) {
-                            APODRow(item: item, apodViewModel: apodViewModel)
+                ScrollView {
+                    // Adaptive columns: 2 on iPhone portrait, more on wider screens.
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12, alignment: .top)], spacing: 20) {
+                        ForEach(apods) { item in
+                            NavigationLink(value: item) {
+                                APODCard(item: item, apodViewModel: apodViewModel)
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding()
                 }.navigationTitle("APODS")
                     .navigationDestination(for: APOD.self) { apod in
                         APODDetailView(apod: apod)

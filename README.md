@@ -5,7 +5,7 @@ A SwiftUI sample app that fetches NASA's latest 100 APODs (Astronomy Picture of 
 The first launch downloads the list; later launches read it from the local store, so the titles still show when you're offline. Thumbnails are loaded from the network and cached only in memory.
 
 ## Features
-- Latest 100 APODs, newest first, with a thumbnail, title and image credit for each
+- Latest 100 APODs, newest first, in a grid with a thumbnail, title and image credit for each
 - A detail screen for each APOD: the full-size image, date, credit, explanation and a link to NASA's page
 - Video APODs play in the app (NASA's video files) or open in YouTube
 - Saved locally with SwiftData; writes happen off the main thread through a background `actor`
@@ -29,6 +29,18 @@ xcodebuild -project SwiftData-Sample/SwiftData-Sample.xcodeproj \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
+## Tests
+- **Unit tests** (Swift Testing): the model and its HTML parsing, networking, the view model, and every screen state.
+- **UI tests** (XCTest): the grid, the detail screen, video playback, YouTube links, and the error screen with Retry.
+
+Both run on a canned feed, so they need no network, and each must cover at least 80% of the app's code. Run them in Xcode with ⌘U, or:
+```sh
+xcodebuild test -project SwiftData-Sample/SwiftData-Sample.xcodeproj -scheme SwiftData-Sample \
+  -destination "id=$(scripts/pick-simulator.sh)" -resultBundlePath build/Tests.xcresult
+scripts/check-coverage.sh build/Tests.xcresult
+```
+CI runs the two suites as separate checks on every pull request.
+
 ## How it works
 ```
 APODView ──.task──▶ APODViewModel.loadIfNeeded
@@ -48,8 +60,8 @@ APODView ◀──────────── @Query (newest first) ───
 | Model (`@Model`, `Decodable`) | `APOD/Model/APOD.swift` |
 | Background import | `APOD/Model/Data Importers/BackgroundImporter.swift` |
 | View model | `APOD/ViewModel/APODViewModel.swift` |
-| Views | `APOD/View/APODView.swift`, `APOD/View/APODRow.swift`, `APOD/View/APODDetailView.swift` |
-| Networking | `Network/NetworkManager.swift` |
+| Views | `APOD/View/APODView.swift`, `APOD/View/APODCard.swift`, `APOD/View/APODDetailView.swift` |
+| Networking | `Network/NetworkManager.swift`, `Network/UITestStubURLProtocol.swift` (canned feed for tests) |
 
 ## Data source
 The app uses NASA's APOD feed at `https://science.nasa.gov/wp-json/wp/v2/apod-basic`.

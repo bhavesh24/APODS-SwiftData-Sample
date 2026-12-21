@@ -16,11 +16,14 @@ permissions:
 env:
   PROJECT: SwiftData-Sample/SwiftData-Sample.xcodeproj
   SCHEME: SwiftData-Sample
+  COVERAGE_THRESHOLD: "80"
 
+# "Unit tests" and "UI tests" are required checks in the "Protect develop" and
+# "Protect main" rulesets. Each must reach COVERAGE_THRESHOLD % line coverage of the app
+# on its own. Both build with Swift warnings as errors (see CLAUDE.md).
 jobs:
-  build:
-    # The "Build" check is required by the "Protect develop" and "Protect main" rulesets.
-    name: Build
+  unit-tests:
+    name: Unit tests
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -30,14 +33,62 @@ jobs:
         with:
           xcode-version: latest-stable
 
-      # There is no test target yet, so a warning-free build is the only check.
-      # Swift 6 concurrency warnings count as errors (see CLAUDE.md).
-      - name: Build for iOS Simulator
+      - name: Run unit tests
         run: |
           set -o pipefail
           xcodebuild -version
-          xcodebuild build -project "$PROJECT" -scheme "$SCHEME" \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build/DerivedData \
+          xcodebuild test -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "id=$(scripts/pick-simulator.sh)" \
+            -only-testing:SwiftData-SampleTests \
+            -resultBundlePath build/UnitTests.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+
+      - name: Check unit test coverage
+        run: scripts/check-coverage.sh build/UnitTests.xcresult "$COVERAGE_THRESHOLD" "Unit tests"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: |
+            build/UnitTests.xcresult
+            build/UnitTests-coverage.json
+            build/UnitTests-coverage.txt
+          if-no-files-found: ignore
+
+  ui-tests:
+    name: UI tests
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Run UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test -project "$PROJECT" -scheme "$SCHEME" \
+            -destination "id=$(scripts/pick-simulator.sh)" \
+            -only-testing:SwiftData-SampleUITests \
+            -resultBundlePath build/UITests.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES
+
+      - name: Check UI test coverage
+        run: scripts/check-coverage.sh build/UITests.xcresult "$COVERAGE_THRESHOLD" "UI tests"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results
+          path: |
+            build/UITests.xcresult
+            build/UITests-coverage.json
+            build/UITests-coverage.txt
+          if-no-files-found: ignore
