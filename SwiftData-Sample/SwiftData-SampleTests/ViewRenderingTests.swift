@@ -12,7 +12,9 @@ import Testing
 import UIKit
 @testable import SwiftData_Sample
 
-@MainActor
+/// Serialized: each test puts a window on screen, and windows from tests running in
+/// parallel would compete to be key and visible.
+@MainActor @Suite(.serialized)
 struct ViewRenderingTests {
 
     @Test func gridShowsSavedAPODsAndLoadsTheirThumbnails() async throws {
