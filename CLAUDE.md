@@ -32,4 +32,11 @@ All paths are under `SwiftData-Sample/SwiftData-Sample/`.
 ## Conventions
 - MVVM, with the feature folder split into `Model/`, `View/` and `ViewModel/` under `APOD/`.
 - async/await for networking and data import; SwiftData writes happen off the main actor through `BackgroundImporter`.
-- `develop` is the main branch; open PRs against it.
+
+## Git and pull requests
+- Branch from `develop` as `feature/<name>` or `fix/<name>`, and open PRs against `develop`. `main` takes changes from `develop` by PR.
+- A PreToolUse hook (`.claude/hooks/block-protected-branch.sh`, wired up in `.claude/settings.json`) blocks `git commit` and `git push` on `develop`/`main`.
+- On GitHub, the rulesets "Protect develop" and "Protect main" require a PR with a passing `Build` check, resolved review threads, and no force pushes or deletion. `develop` takes squash or rebase merges (linear history); `main` takes merge commits only, so `develop` → `main` PRs keep both branches' history joined.
+- CI (`.github/workflows/ci.yml`, GitHub Actions on `macos-26` with the latest stable Xcode) runs the `Build` job on PRs and on pushes to `develop`/`main`. It builds for the iOS Simulator with `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`, so any Swift warning fails the check.
+- Commit subjects: imperative, sentence case, no trailing period, ≤72 chars.
+- Before opening a PR, build locally with no Swift warnings. One logical change per PR.
