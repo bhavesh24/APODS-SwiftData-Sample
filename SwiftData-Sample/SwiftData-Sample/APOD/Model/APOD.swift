@@ -24,6 +24,10 @@ import Foundation
     /// The feed's description of the image, for VoiceOver. Nil for entries saved
     /// before it was added.
     public var alt: String?
+    /// For videos: the playable source found in the feed's `basic_html`, either a
+    /// video file (e.g. an .mp4 on assets.science.nasa.gov) or a YouTube watch URL.
+    /// Nil for images, or when the page embeds something else.
+    public var videoURL: String?
     
     enum CodingKeys: String, CodingKey {
         case date
@@ -36,6 +40,7 @@ import Foundation
         case credit
         case copyright
         case alt
+        case basicHTML = "basic_html"
     }
     
     required init(from decoder: Decoder) throws {
@@ -52,6 +57,10 @@ import Foundation
         credit = APOD.creditLine(fromHTML: copyrightHTML ?? creditHTML)
         alt = try? container.decode(String?.self, forKey: .alt)
         isFavorite = false
+        if mediaType == APODMediaType.video.rawValue {
+            let basicHTML = try? container.decode(String?.self, forKey: .basicHTML)
+            videoURL = APOD.videoURL(fromHTML: basicHTML)
+        }
     }
 }
 
@@ -109,6 +118,32 @@ extension APOD {
         // Old entries often break a line before a possessive: `</a>\n’s` or "Titan 's".
         text = text.replacing(/(\w)\s+(['’]s\b)/) { "\($0.output.1)\($0.output.2)" }
         return text.isEmpty ? nil : text
+    }
+
+    /// Finds the video an APOD page embeds. Only `src` attributes count (`<source>`,
+    /// `<video>`, `<iframe>`), so links in the explanation text are ignored. Prefers a
+    /// video file; otherwise turns a YouTube embed into a watch URL.
+    static func videoURL(fromHTML html: String?) -> String? {
+        guard let html else { return nil }
+        let sources = html.matches(of: /(?i)\bsrc\s*=\s*["']([^"']+)["']/).map { match in
+            let src = String(match.output.1)
+            return src.hasPrefix("//") ? "https:" + src : src
+        }
+        if let file = sources.first(where: { isVideoFile($0) }) {
+            return file
+        }
+        for src in sources {
+            if let id = src.firstMatch(of: /(?i)youtube(?:-nocookie)?\.com\/embed\/([A-Za-z0-9_-]{6,})/)?.output.1 {
+                return "https://www.youtube.com/watch?v=\(id)"
+            }
+        }
+        return nil
+    }
+
+    /// True for a direct video file that AVPlayer can stream (not a web page).
+    static func isVideoFile(_ urlString: String) -> Bool {
+        guard let path = URL(string: urlString)?.path().lowercased() else { return false }
+        return [".mp4", ".mov", ".m4v", ".m3u8"].contains { path.hasSuffix($0) }
     }
 
     /// The explanation as plain text, without the feed's leading "Explanation:" label.

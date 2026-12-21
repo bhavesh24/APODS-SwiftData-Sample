@@ -3,17 +3,21 @@
 //  SwiftData-Sample
 //
 
+import AVKit
 import SwiftUI
 import SwiftData
 
-/// One APOD: the full-size image, title, date, credit, explanation and a link to NASA's page.
+/// One APOD: the full-size image (or video), title, date, credit, explanation and a link
+/// to NASA's page.
 struct APODDetailView: View {
     let apod: APOD
+    /// Created when the user taps play, so a video file isn't downloaded until then.
+    @State private var player: AVPlayer?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                image
+                media
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(apod.title ?? "")
@@ -40,7 +44,7 @@ struct APODDetailView: View {
 
                 if let link = apod.url.flatMap(URL.init(string:)) {
                     Link(destination: link) {
-                        Label(isVideo ? "Watch on NASA" : "View on NASA", systemImage: "safari")
+                        Label("View on NASA", systemImage: "safari")
                     }
                     .buttonStyle(.bordered)
                 }
@@ -48,9 +52,68 @@ struct APODDetailView: View {
             .padding()
         }
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { player?.pause() }
     }
 
-    private var isVideo: Bool { apod.APODMediaTypeEnum == .video }
+    /// Where a video plays: in the app (a video file) or outside it (YouTube).
+    private enum VideoSource {
+        case file(URL)
+        case youtube(URL)
+    }
+
+    private var videoSource: VideoSource? {
+        guard apod.APODMediaTypeEnum == .video,
+              let string = apod.videoURL, let url = URL(string: string) else { return nil }
+        return APOD.isVideoFile(string) ? .file(url) : .youtube(url)
+    }
+
+    @ViewBuilder private var media: some View {
+        if let player {
+            VideoPlayer(player: player)
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+        } else {
+            image
+                .overlay { playControl }
+        }
+    }
+
+    @ViewBuilder private var playControl: some View {
+        switch videoSource {
+        case .file(let url):
+            Button {
+                startPlayback(url)
+            } label: {
+                playIcon
+            }
+            .accessibilityLabel("Play video")
+        case .youtube(let url):
+            Link(destination: url) {
+                playIcon
+            }
+            .accessibilityLabel("Watch on YouTube")
+            .accessibilityHint("Opens outside the app")
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private var playIcon: some View {
+        Image(systemName: "play.circle.fill")
+            .font(.system(size: 56))
+            .foregroundStyle(.white.opacity(0.9))
+            .shadow(radius: 4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+    }
+
+    private func startPlayback(_ url: URL) {
+        // Play sound even when the ring/silent switch is on silent, like other video apps.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
+        let player = AVPlayer(url: url)
+        self.player = player
+        player.play()
+    }
 
     @ViewBuilder private var image: some View {
         if let imageURL = apod.imageURL.flatMap(URL.init(string:)) {
@@ -60,14 +123,6 @@ struct APODDetailView: View {
                     image
                         .resizable()
                         .scaledToFit()
-                        .overlay {
-                            if isVideo {
-                                Image(systemName: "play.circle.fill")
-                                    .font(.system(size: 56))
-                                    .foregroundStyle(.white.opacity(0.9))
-                                    .shadow(radius: 4)
-                            }
-                        }
                 case .failure:
                     imagePlaceholder {
                         Label("Image unavailable", systemImage: "photo")

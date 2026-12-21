@@ -7,6 +7,7 @@ The first launch downloads the list; later launches read it from the local store
 ## Features
 - Latest 100 APODs, newest first, with a thumbnail, title and image credit for each
 - A detail screen for each APOD: the full-size image, date, credit, explanation and a link to NASA's page
+- Video APODs play in the app (NASA's video files) or open in YouTube
 - Saved locally with SwiftData; writes happen off the main thread through a background `actor`
 - An error message with a **Retry** button if loading fails
 - Swift 6 language mode (strict concurrency checking)
