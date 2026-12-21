@@ -5,7 +5,7 @@ A SwiftUI sample app that fetches NASA's latest 100 APODs (Astronomy Picture of 
 The first launch downloads the list; later launches read it from the local store, so the titles still show when you're offline. Thumbnails are loaded from the network and cached only in memory.
 
 ## Features
-- Latest 100 APODs, newest first, with a thumbnail, title and image credit for each
+- Latest 100 APODs, newest first, in a grid with a thumbnail, title and image credit for each
 - A detail screen for each APOD: the full-size image, date, credit, explanation and a link to NASA's page
 - Video APODs play in the app (NASA's video files) or open in YouTube
 - Saved locally with SwiftData; writes happen off the main thread through a background `actor`
@@ -48,7 +48,7 @@ APODView ◀──────────── @Query (newest first) ───
 | Model (`@Model`, `Decodable`) | `APOD/Model/APOD.swift` |
 | Background import | `APOD/Model/Data Importers/BackgroundImporter.swift` |
 | View model | `APOD/ViewModel/APODViewModel.swift` |
-| Views | `APOD/View/APODView.swift`, `APOD/View/APODRow.swift`, `APOD/View/APODDetailView.swift` |
+| Views | `APOD/View/APODView.swift`, `APOD/View/APODCard.swift`, `APOD/View/APODDetailView.swift` |
 | Networking | `Network/NetworkManager.swift` |
 
 ## Data source
