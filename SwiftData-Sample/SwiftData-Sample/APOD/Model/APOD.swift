@@ -21,6 +21,9 @@ import Foundation
     /// Plain-text credit line, e.g. "Credit: Jane Doe", built from the feed's
     /// HTML `copyright` (or `credit`) field. Nil if the feed gives none.
     public var credit: String?
+    /// The feed's description of the image, for VoiceOver. Nil for entries saved
+    /// before it was added.
+    public var alt: String?
     
     enum CodingKeys: String, CodingKey {
         case date
@@ -32,6 +35,7 @@ import Foundation
         case url
         case credit
         case copyright
+        case alt
     }
     
     required init(from decoder: Decoder) throws {
@@ -46,6 +50,7 @@ import Foundation
         let copyrightHTML = try? container.decode(String?.self, forKey: .copyright)
         let creditHTML = try? container.decode(String?.self, forKey: .credit)
         credit = APOD.creditLine(fromHTML: copyrightHTML ?? creditHTML)
+        alt = try? container.decode(String?.self, forKey: .alt)
         isFavorite = false
     }
 }
@@ -85,15 +90,43 @@ extension APOD {
     /// `<b> Image Credit &amp; Copyright: </b> …`) into one plain-text line.
     /// Adds "Credit: " unless the text already starts with its own label.
     static func creditLine(fromHTML html: String?) -> String? {
-        guard let html else { return nil }
-        var text = html.replacing(/<[^>]*>/, with: " ")
-        text = decodeHTMLEntities(text)
-        text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        text = text.replacing(/\ ([,.;:)])/) { String($0.output.1) }
-        text = text.replacing(/\(\s+/, with: "(")
-        guard !text.isEmpty else { return nil }
+        guard let text = plainText(fromHTML: html) else { return nil }
         let hasLabel = text.prefix(60).contains(/(?i)(credit|copyright)[^:]*:/)
         return hasLabel ? text : "Credit: " + text
+    }
+
+    /// Strips tags, decodes entities and tidies spacing. Nil if nothing is left.
+    static func plainText(fromHTML html: String?) -> String? {
+        guard let html else { return nil }
+        // Line-breaking tags become spaces; inline tags (links, bold) are removed without
+        // adding one, so `<a>ESA</a>’s` stays "ESA’s", as a browser would show it.
+        var text = html.replacing(/(?i)<\/?(?:br|p|div|li|ul|ol|h[1-6]|tr|td|table|blockquote)\b[^>]*>/, with: " ")
+        text = text.replacing(/<[^>]*>/, with: "")
+        text = decodeHTMLEntities(text)
+        text = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        text = text.replacing(/\ ([,.;:!?)])/) { String($0.output.1) }
+        text = text.replacing(/\(\s+/, with: "(")
+        // Old entries often break a line before a possessive: `</a>\n’s` or "Titan 's".
+        text = text.replacing(/(\w)\s+(['’]s\b)/) { "\($0.output.1)\($0.output.2)" }
+        return text.isEmpty ? nil : text
+    }
+
+    /// The explanation as plain text, without the feed's leading "Explanation:" label.
+    var explanationText: String? {
+        guard let text = APOD.plainText(fromHTML: explanation) else { return nil }
+        let body = text.replacing(/^(?i)explanation:\s*/, with: "")
+        return body.isEmpty ? nil : body
+    }
+
+    /// The date for display, e.g. "21 December 2026" (format follows the device locale).
+    var displayDate: String? {
+        guard let date,
+              let parsed = try? Date.ISO8601FormatStyle().year().month().day().dateSeparator(.dash).parse(date)
+        else { return date }
+        // Parsed as midnight UTC; format in UTC too so the day can't shift.
+        var style = Date.FormatStyle(date: .long, time: .omitted)
+        style.timeZone = .gmt
+        return parsed.formatted(style)
     }
 
     private static func decodeHTMLEntities(_ text: String) -> String {
